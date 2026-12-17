@@ -1,5 +1,5 @@
 import numpy as np
-from tsqlrel.metrics import (auroc, brier, ece, selective_accuracy_at_coverage, holm, prior_shift_em,
+from tsqlrel.metrics import (auroc, brier, ece, reliability_bins, selective_accuracy_at_coverage, holm, prior_shift_em,
                              prior_shift_oracle, cluster_bootstrap, coverage_at_target_accuracy)
 
 
@@ -22,6 +22,27 @@ def test_brier_ece_perfect_and_bad():
     y = np.array([1, 0, 1, 0]);
     assert brier(y, y) == 0.0 and ece(y, y.astype(float)) == 0.0
     assert ece(np.zeros(100), np.full(100, 0.9)) > 0.85     # confidently wrong -> large ECE
+
+
+def test_calibration_requires_positive_bin_count():
+    y, p = [1, 0], [0.9, 0.1]
+    for metric in (ece, reliability_bins):
+        for count in (0, -1):
+            with np.testing.assert_raises_regex(ValueError, "n_bins"):
+                metric(y, p, n_bins=count)
+            with np.testing.assert_raises_regex(ValueError, "n_bins"):
+                metric([], [], n_bins=count)
+    assert reliability_bins(y, p, n_bins=1) == [(0.5, 0.5, 2)]
+    assert ece(y, p, n_bins=1) == 0.0
+
+
+def test_selective_accuracy_coverage_bounds():
+    y, s = [1, 0], [0.9, 0.1]
+    for coverage in (-0.1, 1.1, np.nan):
+        with np.testing.assert_raises_regex(ValueError, "coverage"):
+            selective_accuracy_at_coverage(y, s, coverage)
+    assert np.isnan(selective_accuracy_at_coverage(y, s, 0))
+    assert selective_accuracy_at_coverage(y, s, 1) == 0.5
 
 
 def test_selective_constant_score_gives_base_rate_everywhere():
