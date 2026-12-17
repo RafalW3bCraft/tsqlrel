@@ -35,6 +35,8 @@ def brier(y: np.ndarray, p: np.ndarray) -> float:
 
 def ece(y: np.ndarray, p: np.ndarray, n_bins: int = 10) -> float:
     """Expected calibration error, equal-width bins on [0,1]. Depends on binning; always report n_bins."""
+    if n_bins < 1:
+        raise ValueError("n_bins must be at least 1")
     y = np.asarray(y, float)
     p = np.clip(np.asarray(p, float), 0, 1)
     if len(y) == 0:
@@ -49,6 +51,8 @@ def ece(y: np.ndarray, p: np.ndarray, n_bins: int = 10) -> float:
 
 
 def reliability_bins(y, p, n_bins: int = 10):
+    if n_bins < 1:
+        raise ValueError("n_bins must be at least 1")
     y = np.asarray(y, float); p = np.clip(np.asarray(p, float), 0, 1)
     idx = np.minimum((p * n_bins).astype(int), n_bins - 1)
     out = []
@@ -62,6 +66,8 @@ def reliability_bins(y, p, n_bins: int = 10):
 def selective_accuracy_at_coverage(y: np.ndarray, s: np.ndarray, coverage: float) -> float:
     """Accuracy among the top ``coverage`` fraction by score. Tied scores are included pro-rata so that
     an uninformative (constant) score yields the base accuracy at EVERY coverage."""
+    if not 0 <= coverage <= 1:
+        raise ValueError("coverage must be between 0 and 1")
     y = np.asarray(y, float); s = np.asarray(s, float)
     n = len(y)
     if n == 0:
